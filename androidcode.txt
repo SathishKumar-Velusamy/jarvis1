@@ -1,0 +1,86 @@
+package io.livekit.android.example.voiceassistant
+
+import io.livekit.android.example.voiceassistant.Routes
+import android.Manifest
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import io.livekit.android.LiveKit
+import io.livekit.android.example.voiceassistant.screen.ConnectScreen
+import io.livekit.android.example.voiceassistant.screen.VoiceAssistantScreen
+import io.livekit.android.example.voiceassistant.ui.theme.LiveKitVoiceAssistantExampleTheme
+import io.livekit.android.example.voiceassistant.viewmodel.VoiceAssistantViewModel
+import io.livekit.android.util.LoggingLevel
+
+class MainActivity : ComponentActivity() {
+
+    private val permissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { _ ->
+            // You can check permissions result here if needed
+        }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        // Request permissions (modern way)
+        permissionLauncher.launch(
+            arrayOf(
+                Manifest.permission.CAMERA,
+                Manifest.permission.RECORD_AUDIO
+            )
+        )
+
+        // Enable LiveKit logs
+        LiveKit.loggingLevel = LoggingLevel.DEBUG
+
+        setContent {
+            val navController = rememberNavController()
+
+            LiveKitVoiceAssistantExampleTheme(dynamicColor = false) {
+                Scaffold { innerPadding ->
+                    Box(modifier = Modifier.padding(innerPadding)) {
+
+                        NavHost(
+                            navController = navController,
+                            startDestination = Routes.CONNECT
+                        ) {
+
+                            // Screen 1: Connect
+                            composable(Routes.CONNECT) {
+                                ConnectScreen {
+                                    val url = "wss://my-jarvis-10-mwb50bfr.livekit.cloud"
+
+                                    // TEMP token for testing only
+                                    val token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3NzA5OTA4OTUsImlkZW50aXR5IjoidGVzdF91c2VyIiwiaXNzIjoiQVBJWndEbm5UcFc1ZTViIiwibmFtZSI6InRlc3RfdXNlciIsIm5iZiI6MTc3MDkwNDQ5NSwic3ViIjoidGVzdF91c2VyIiwidmlkZW8iOnsicm9vbSI6InRlc3Rfcm9vbSIsInJvb21Kb2luIjp0cnVlfX0.JQuSmNzxVUJmnWWy98uYfu8vOr6qUNv7Q_GVqpE1RS4"
+
+                                    navController.navigate(Routes.VOICE)
+                                }
+                            }
+
+                            // Screen 2: Voice Assistant
+                                composable(Routes.VOICE) {
+                                val viewModel = viewModel<VoiceAssistantViewModel>()
+
+                                VoiceAssistantScreen(
+                                    viewModel = viewModel,
+                                    onEndCall = {
+                                        navController.navigateUp()
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
